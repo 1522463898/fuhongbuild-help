@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FuHongBuild · 功能与导入格式总览</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#f4f7fc;
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color:#1e293b; line-height:1.75; padding:2rem 1.5rem 4rem;
+  }
+  .container {
+    max-width:1180px; margin:0 auto; background:#fff; border-radius:1.5rem;
+    box-shadow:0 20px 35px -8px rgba(0,20,30,.12); padding:2.5rem 2.5rem;
+  }
+
+  /* ===== 页面第一段（也就是缝入了链接的那段）样式调整 ===== */
+  #content > p:first-child {
+    font-size:1.05rem;
+    color:#2b4a63;
+    padding-bottom:1.2rem;
+    border-bottom:2px dashed #d9e7f5;
+    margin-bottom:1.6rem;
+  }
+  #content > p:first-child a {
+    font-size:1.25rem;          /* 链接比正文大一点，显眼 */
+    font-weight:600;
+    color:#1a6fc4;
+    text-decoration:underline;
+    text-underline-offset:5px;
+    padding:.15rem .45rem;
+    border-radius:8px;
+    transition: background .15s ease, color .15s ease;
+  }
+  #content > p:first-child a:hover {
+    color:#0f4f8f;
+    background:#e8f2fb;
+  }
+
+  h1 { font-size:2rem; font-weight:700; color:#0b2e4a; border-left:8px solid #2b7fc2; padding-left:1.1rem; margin:1.5rem 0 .8rem; }
+  h2 { font-size:1.6rem; color:#0f3b5c; margin:2.8rem 0 1rem; padding-bottom:.45rem; border-bottom:3px solid #d9e7f5; }
+  h3 { font-size:1.2rem; color:#1e4e74; margin:1.6rem 0 .7rem; }
+  h4 { font-size:1rem; color:#1e5f8e; margin:1.2rem 0 .5rem; }
+  p { margin:.6rem 0; }
+  blockquote {
+    background:#f0f7ff; border-left:6px solid #2b7fc2; padding:.8rem 1.4rem;
+    border-radius:10px; margin:1.2rem 0; font-size:.93rem; color:#1c4a6e;
+  }
+  blockquote p { margin:.3rem 0; }
+  .table-wrap { overflow-x:auto; border-radius:12px; border:1px solid #dde9f2; margin:1rem 0; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; min-width:560px; }
+  th { background:#eaf2fa; color:#103a58; font-weight:600; text-align:left; padding:.8rem .9rem; border-bottom:2px solid #cbdbe8; white-space:nowrap; }
+  td { padding:.75rem .9rem; border-bottom:1px solid #e6eef7; vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:#f8fcff; }
+  code { background:#eef4fa; padding:.15rem .45rem; border-radius:6px; font-family:'SF Mono',Consolas,monospace; font-size:.85rem; color:#0d3e61; border:1px solid #cfdbe8; }
+  ul, ol { margin:.6rem 0 .9rem 1.6rem; color:#244b69; }
+  li { margin-bottom:.35rem; }
+  img { max-width:100%; border-radius:12px; box-shadow:0 6px 18px rgba(0,0,0,.10); border:1px solid #cfdbe8; margin:1rem 0; }
+  hr { border:none; border-top:2px dashed #c8daea; margin:2.2rem 0; }
+  a { color:#1a6fc4; }
+
+  @media (max-width:700px){
+    body{padding:1rem .8rem 3rem;}
+    .container{padding:1.6rem 1.2rem;}
+    h1{font-size:1.6rem;} h2{font-size:1.3rem;}
+    #content > p:first-child a{font-size:1.1rem;}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="content"></div>
+</div>
+
+<!-- 简易 Markdown 解析器（不依赖外部库，按行处理） -->
+<script>
+(function(){
+  const MD_URL  = 'https://build.fuhongweb.cn/docs/feature-guide.md';
+  const BASE_URL = 'https://build.fuhongweb.cn/docs/';
+  const contentEl = document.getElementById('content');
+
+  function inline(text){
+    const codes = [];
+    text = text.replace(/`([^`]+)`/g, (m, c) => {
+      codes.push(c);
+      return '\u0000CODE' + (codes.length-1) + '\u0000';
+    });
+
+    text = text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (m, alt, src) => {
+      let s = src.trim();
+      if (!/^https?:\/\//i.test(s) && !s.startsWith('data:')){
+        s = BASE_URL + s.replace(/^\.\//, '');
+      }
+      return '<img src="' + s + '" alt="' + escapeHtml(alt) + '">';
+    });
+
+    text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, t, u) => {
+      let href = u.trim();
+      if (!/^https?:\/\//i.test(href) && !href.startsWith('#')) {
+        href = BASE_URL + href.replace(/^\.\//, '');
+      }
+      return '<a href="' + href + '" target="_blank" rel="noopener">' + t + '</a>';
+    });
+
+    text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    text = text.replace(/\u0000CODE(\d+)\u0000/g, (m, i) => '<code>' + escapeHtml(codes[i]) + '</code>');
+    return text;
+  }
+
+  function escapeHtml(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // —— 删除“第一次使用先看 快速开始教程”整节 ——
+  function removeQuickStart(md){
+    const lines = md.split(/\r?\n/);
+    const out = [];
+    let skipping = false;
+    let skipLevel = 0;
+
+    function headingLevel(line){
+      const m = line.match(/^(#{1,6})\s+(.*)$/);
+      return m ? m[1].length : 0;
+    }
+    function isTarget(line){
+      let t = line
+        .replace(/^#{1,6}\s*/, '')
+        .replace(/^>\s*/, '')
+        .replace(/\*\*/g, '')
+        .replace(/\s+/g, '')
+        .trim();
+      return t.includes('第一次使用先看') && t.includes('快速开始教程');
+    }
+
+    for (let i = 0; i < lines.length; i++){
+      const line = lines[i];
+      const lvl = headingLevel(line);
+
+      if (!skipping){
+        if (isTarget(line)){
+          skipping = true;
+          skipLevel = lvl || 99;
+          continue;
+        }
+        out.push(line);
+      } else {
+        if (lvl && lvl <= skipLevel){
+          skipping = false;
+          out.push(line);
+        } else if (lvl === 0 && isTarget(line)){
+          continue;
+        } else {
+          continue;
+        }
+      }
+    }
+    return out.join('\n');
+  }
+
+  function renderMarkdown(md){
+    const lines = md.split(/\r?\n/);
+    let html = '';
+    let i = 0;
+    let inCode = false, codeLang = '', codeBuf = [];
+    let paraBuf = [];
+    let listBuf = [], listType = null;
+
+    function flushPara(){
+      if (paraBuf.length){
+        html += '<p>' + inline(paraBuf.join(' ')) + '</p>';
+        paraBuf = [];
+      }
+    }
+    function flushList(){
+      if (listBuf.length && listType){
+        html += '<' + listType + '>';
+        listBuf.forEach(item => html += '<li>' + inline(item) + '</li>');
+        html += '</' + listType + '>';
+      }
+      listBuf = []; listType = null;
+    }
+    function flushAll(){ flushPara(); flushList(); }
+
+    while (i < lines.length){
+      let line = lines[i];
+
+      if (/^```/.test(line.trim()) || /^~~~/.test(line.trim())){
+        if (!inCode){
+          flushAll();
+          inCode = true;
+          codeLang = line.trim().slice(3).trim();
+          codeBuf = [];
+        } else {
+          html += '<pre style="background:#0f172a;color:#b9d9fc;padding:1rem 1.2rem;border-radius:12px;overflow:auto;font-size:.85rem;line-height:1.6;margin:1rem 0;">' +
+                  escapeHtml(codeBuf.join('\n')) + '</pre>';
+          inCode = false; codeBuf = [];
+        }
+        i++; continue;
+      }
+      if (inCode){ codeBuf.push(line); i++; continue; }
+
+      if (/^\s*\|/.test(line) && i+1 < lines.length && /^\s*\|[\s\-:|]+\|\s*$/.test(lines[i+1])){
+        flushAll();
+        const headers = line.trim().replace(/^\||\|$/g,'').split('|').map(s=>s.trim());
+        i += 2;
+        let rows = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])){
+          rows.push(lines[i].trim().replace(/^\||\|$/g,'').split('|').map(s=>s.trim()));
+          i++;
+        }
+        html += '<div class="table-wrap"><table><thead><tr>';
+        headers.forEach(h => html += '<th>' + inline(h) + '</th>');
+        html += '</tr></thead><tbody>';
+        rows.forEach(r => {
+          html += '<tr>';
+          for (let c = 0; c < headers.length; c++){
+            html += '<td>' + inline(r[c] !== undefined ? r[c] : '') + '</td>';
+          }
+          html += '</tr>';
+        });
+        html += '</tbody></table></div>';
+        continue;
+      }
+
+      let m;
+      if ((m = line.match(/^(#{1,6})\s+(.*)$/))){
+        flushAll();
+        const lvl = m[1].length;
+        html += '<h' + lvl + '>' + inline(m[2]) + '</h' + lvl + '>';
+        i++; continue;
+      }
+
+      if (/^\s*([-*_])\s*\1\s*\1[\s\1]*$/.test(line)){
+        flushAll();
+        html += '<hr>';
+        i++; continue;
+      }
+
+      if (/^\s*>\s?/.test(line)){
+        flushAll();
+        let quote = [];
+        while (i < lines.length && /^\s*>\s?/.test(lines[i])){
+          quote.push(lines[i].replace(/^\s*>\s?/, ''));
+          i++;
+        }
+        html += '<blockquote>' + quote.map(q => inline(q)).join('<br>') + '</blockquote>';
+        continue;
+      }
+
+      if ((m = line.match(/^\s*[-*+]\s+(.*)$/))){
+        if (listType !== 'ul'){ flushAll(); listType = 'ul'; }
+        listBuf.push(m[1]);
+        i++; continue;
+      }
+      if ((m = line.match(/^\s*\d+\.\s+(.*)$/))){
+        if (listType !== 'ol'){ flushAll(); listType = 'ol'; }
+        listBuf.push(m[1]);
+        i++; continue;
+      }
+
+      if (/^\s*$/.test(line)){
+        flushAll();
+        i++; continue;
+      }
+
+      if (listType){ flushList(); }
+      paraBuf.push(line.trim());
+      i++;
+    }
+    flushAll();
+    return html;
+  }
+
+  fetch(MD_URL, { cache: 'no-cache' })
+    .then(res => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text();
+    })
+    .then(md => {
+      // 1. 删除快速开始
+      md = removeQuickStart(md);
+      
+      // 2. 找到原文档里对应的那句话，把链接缝进去
+      const linkMd = ' 如需购买或了解套餐，可点击查看[购买导入器](https://sponsorship.zhoupro.us) 与 [导入器套餐介绍](https://cny.zhoupro.us)。';
+      const targetText = '这一页说明 FuHongBuild-N 能进哪些环境、支持哪些文件格式，以及面板里每个配置项的含义，作为所有选项的对照说明。';
+      
+      if (md.includes(targetText)) {
+        // 如果原句存在，直接替换为“原句 + 链接”
+        md = md.replace(targetText, targetText + linkMd);
+      } else {
+        // 兜底：如果原句被改了找不到，就强行在第一段末尾追加
+        md = md.replace(/^([\s\S]*?\n\n)/, '$1' + linkMd + '\n\n');
+      }
+
+      contentEl.innerHTML = renderMarkdown(md);
+    })
+    .catch(err => {
+      contentEl.innerHTML = '<p style="color:#b91c1c">⚠️ 文档加载失败（' + err.message + '）。' +
+        '可以 <a href="' + MD_URL + '" target="_blank" rel="noopener">直接查看原文档</a>。</p>';
+    });
+})();
+</script>
+</body>
+</html>
